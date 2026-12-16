@@ -148,7 +148,11 @@ def _classify_segment(seg: str):
             return RED, f"systemctl {action} on system services is a red line"
         return GREEN, "systemctl"
     if prog == "pm2":
-        return RED, "pm2 belongs to azureuser's services; use systemctl --user for your own"
+        # System Node/PM2 in /opt: her daemon is ~/.pm2 (own apps only).
+        # azureuser's daemon socket is inside his 700 home — unreachable.
+        if re.search(r"PM2_HOME|/home/azureuser", argstr):
+            return RED, "pm2 for azureuser's daemon is off-limits; use host_status"
+        return GREEN, "pm2 (own daemon)"
     if prog in ("kill", "pkill", "killall"):
         if re.search(r"alpha|wategram|keystore|sshd|systemd", low_args):
             return RED, "killing a protected process"

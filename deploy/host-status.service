@@ -1,0 +1,9 @@
+[Unit]
+Description=Write sanitized host status for Masha (azureuser PM2 apps)
+After=network.target
+
+[Service]
+Type=oneshot
+User=azureuser
+Group=azureuser
+ExecStart=/bin/bash -c '/usr/local/lib/masha/host-status.py > /run/masha/host-status.txt.tmp && chmod 644 /run/masha/host-status.txt.tmp && mv /run/masha/host-status.txt.tmp /run/masha/host-status.txt'

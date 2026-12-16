@@ -32,7 +32,9 @@ async def chat(model, messages, tools=None, temperature=0.6, max_tokens=1500,
                 await asyncio.sleep(wait)
                 delay *= 2
                 continue
-            r.raise_for_status()
+            if r.status_code >= 400:
+                raise RuntimeError(
+                    f"groq {r.status_code}: {r.text[:500]}")
             data = r.json()
             usage = data.get("usage") or {}
             db.add_usage(usage.get("total_tokens", 0))

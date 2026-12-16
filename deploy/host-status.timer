@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh sanitized host status for Masha every 30s
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec=30s
+Unit=host-status.service
+
+[Install]
+WantedBy=timers.target

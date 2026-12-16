@@ -29,6 +29,9 @@ TOOL_DEFS = [
         "Green commands run immediately; amber needs Benson's tap; red is denied.",
         {"command": S, "timeout": {"type": "integer"}}, ["command"]),
     _fn("vps_status", "VPS uptime, RAM, disk, load, your services, job count.", {}),
+    _fn("host_status", "Sanitized status of azureuser's PM2 apps (names/status/RAM only) "
+        "+ failed systemd units + ssh state. Use this to answer whether the alpha "
+        "bots/tunnel are running — you cannot read azureuser's files.", {}),
     _fn("service", "Manage YOUR systemd --user services (status/start/stop/restart/enable/disable/logs).",
         {"action": S, "name": S, "lines": {"type": "integer"}}, ["action", "name"]),
     _fn("web_search", "Search the web. Returns titles, URLs, snippets — cite URLs.",
@@ -232,6 +235,11 @@ async def execute(name, args, preapproved=False):
             return await _shell_tool(args, preapproved)
         if name == "vps_status":
             return _vps_status()
+        if name == "host_status":
+            # Written every 30s by host-status.timer (azureuser); read-only.
+            return await run_shell(
+                "stat -c 'updated %y' /run/masha/host-status.txt; "
+                "cat /run/masha/host-status.txt", 30)
         if name == "service":
             return await _service_tool(args, preapproved)
         if name == "web_search":
