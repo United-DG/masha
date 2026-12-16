@@ -61,6 +61,13 @@ async def chat(model, messages, tools=None, temperature=0.6, max_tokens=1500,
                 await asyncio.sleep(delay)
                 delay *= 2
                 continue
+            if r.status_code == 400 and "tool_use_failed" in r.text \
+                    and attempt < 4:
+                # Model emitted a malformed/invented tool call; retrying
+                # the same request usually produces a valid one.
+                print(f"groq tool_use_failed on {model_try}, retrying",
+                      flush=True)
+                continue
             if r.status_code >= 400:
                 raise RuntimeError(f"groq {r.status_code}: {r.text[:500]}")
             data = r.json()
