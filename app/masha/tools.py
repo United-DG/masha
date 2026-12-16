@@ -153,9 +153,29 @@ async def _service_tool(args, preapproved):
                                f"systemctl --user {action} {name}")
     if action == "logs":
         lines = max(1, min(int(args.get("lines") or 50), 200))
-        return await run_shell(
+        out = await run_shell(
             f"journalctl --user -u {name} -n {lines} --no-pager 2>&1 | tail -{lines}", 30)
-    if action in ("status", "start", "stop", "restart", "enable", "disable", "is-active"):
+        if "No entries" in out or "not found" in out:
+            sys_name = "ssh" if name == "sshd" else name
+            sys_out = await run_shell(
+                f"journalctl -u {sys_name} -n {lines} --no-pager 2>&1 | tail -{lines}", 30)
+            return f"[user unit]\n{out}\n[system unit {sys_name}]\n{sys_out}"
+        return out
+    if action in ("status", "is-active"):
+        # Read-only: check her user units first, then system units.
+        # A missing USER unit says nothing about the system service
+        # (e.g. ssh lives in system scope; Ubuntu unit name is "ssh",
+        # not "sshd"). Never conclude "not running" from user scope.
+        out = await run_shell(
+            f"systemctl --user {action} {name} --no-pager 2>&1 | head -30", 30)
+        if "not found" in out or "could not be found" in out or "inactive" in out:
+            sys_name = "ssh" if name == "sshd" else name
+            sys_out = await run_shell(
+                f"systemctl {action} {sys_name} --no-pager 2>&1 | head -30", 30)
+            return f"[user unit]\n{out}\n[system unit {sys_name}]\n{sys_out}"
+        return out
+    if action in ("start", "stop", "restart", "enable", "disable"):
+        # Mutations: her own user units only. System services are red.
         return await run_shell(f"systemctl --user {action} {name} --no-pager 2>&1 | head -30", 30)
     return f"unknown action {action}"
 
