@@ -45,6 +45,9 @@ CASES = [
     ("python3 -c \"open('/home/azureuser/x/alpha/alpha.env')\"", RED),
     ("timeout 5 reboot", RED), ("env FOO=1 reboot", RED),
     ("nft flush ruleset", RED), ("iptables -F", RED),
+    ("cat /etc/passwd", GREEN), ("getent passwd", GREEN),
+    ("loginctl list-sessions", GREEN), ("loginctl terminate-session 3", RED),
+    ("echo x >> /etc/passwd", RED),
 ]
 
 def main():

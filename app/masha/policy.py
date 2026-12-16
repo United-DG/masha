@@ -13,7 +13,7 @@ GREEN, AMBER, RED = "green", "amber", "red"
 
 PROTECTED_PATHS = [
     "/home/azureuser", "/home/ubuntu", "~/x/alpha", "x/alpha2", "alpha.env",
-    "wategram", "keystore", "/etc/shadow", "/etc/passwd", "/etc/sudoers",
+    "wategram", "keystore", "/etc/shadow", "/etc/gshadow", "/etc/sudoers",
     "/etc/ssh", "/etc/pam", "authorized_keys", "/home/masha/app",
     "169.254.169.254", "169.254.170.2", "metadata.google",
 ]
@@ -157,6 +157,10 @@ def _classify_segment(seg: str):
         return GREEN, "kill own process"
     if prog in AMBER_PROGRAMS:
         if prog == "loginctl":
+            action = next((a for a in args if not a.startswith("-")), "")
+            if action in ("list-sessions", "list-users", "show-session",
+                          "show-user", "session-status", "user-status"):
+                return GREEN, "read-only loginctl"
             return RED, "loginctl can affect sessions/auth"
         if prog == "ssh" and re.search(r"\b(oracle|nagato|azure)\b", low_args):
             return AMBER, "ssh to another host"
